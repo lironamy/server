@@ -1,14 +1,13 @@
-const AWS = require('aws-sdk');
+const { DynamoDBClient, CreateTableCommand, DescribeTableCommand, waitUntilTableExists } = require('@aws-sdk/client-dynamodb');
 require('dotenv').config();
 
-// Configure AWS
-AWS.config.update({
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-    region: process.env.AWS_REGION
+const dynamodb = new DynamoDBClient({
+    region: process.env.AWS_REGION || 'us-east-1',
+    credentials: process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY ? {
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
+    } : undefined
 });
-
-const dynamodb = new AWS.DynamoDB();
 
 // Table definitions
 const tables = [
@@ -71,22 +70,22 @@ async function createTables() {
             
             // Check if table already exists
             try {
-                await dynamodb.describeTable({ TableName: tableConfig.TableName }).promise();
+                await dynamodb.send(new DescribeTableCommand({ TableName: tableConfig.TableName }));
                 console.log(`Table ${tableConfig.TableName} already exists.`);
                 continue;
             } catch (error) {
-                if (error.code !== 'ResourceNotFoundException') {
+                if (error.name !== 'ResourceNotFoundException' && error.name !== 'RejectedExecutionException') {
                     throw error;
                 }
             }
-            
+
             // Create the table
-            const result = await dynamodb.createTable(tableConfig).promise();
+            const result = await dynamodb.send(new CreateTableCommand(tableConfig));
             console.log(`Table ${tableConfig.TableName} created successfully.`);
-            
+
             // Wait for table to be active
             console.log(`Waiting for table ${tableConfig.TableName} to be active...`);
-            await dynamodb.waitFor('tableExists', { TableName: tableConfig.TableName }).promise();
+            await waitUntilTableExists({ client: dynamodb, maxWaitTime: 120 }, { TableName: tableConfig.TableName });
             console.log(`Table ${tableConfig.TableName} is now active.`);
             
         } catch (error) {

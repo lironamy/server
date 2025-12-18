@@ -60,6 +60,17 @@ const tables = [
         ],
         BillingMode: 'PAY_PER_REQUEST'
     }
+    ,
+    {
+        TableName: 'EasyG_SystemJson',
+        KeySchema: [
+            { AttributeName: 'config_id', KeyType: 'HASH' }
+        ],
+        AttributeDefinitions: [
+            { AttributeName: 'config_id', AttributeType: 'S' }
+        ],
+        BillingMode: 'PAY_PER_REQUEST'
+    }
 ];
 
 async function tableExists(tableName) {
@@ -105,6 +116,7 @@ async function createAllTables() {
     console.log('- EasyG_DeviceSettings: Stores device settings (mac_address as primary key)');
     console.log('- EasyG_Counter: Stores auto-increment counters (model as primary key)');
     console.log('- EasyG_DeviceParametersVersion: Stores device parameter versions (version as primary key)');
+    console.log('- EasyG_SystemJson: Stores arbitrary system JSON blobs (config_id as primary key)');
 }
 
 // Run the script
